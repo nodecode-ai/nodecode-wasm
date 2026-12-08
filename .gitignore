@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+*.webc
+.wasmer/
+.pytest_cache/
+dist/
+build/

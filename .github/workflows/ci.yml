@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run unit and loopback HTTP/1.1 wire tests
+        run: python3 -m unittest discover -s tests -v
+
+  wasmer-sandbox:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Wasmer CLI
+        run: |
+          curl -fsSL https://github.com/wasmerio/wasmer/releases/download/v7.6.0/wasmer-linux-amd64.tar.gz | tar -xz -C /tmp
+          echo "/tmp/bin" >> "$GITHUB_PATH"
+      - name: Validate Wasmer package manifest and build check
+        run: |
+          wasmer --version
+          wasmer package build --check .
+      - name: Run CLI inside WASIX sandbox
+        run: |
+          wasmer run . -- --version
+          wasmer run . --net -- models
+          wasmer run . --net -- coins
+          wasmer run . --net -- mcp ping
+          wasmer run . --net -- mcp tools
